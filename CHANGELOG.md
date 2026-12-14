@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - [#37] Backup API describes unit-based backups and restores
   - `BackupResponse`: `outcome`, `coverage`, `legacy`, `compatible`, `incompatibility_reasons` and per-unit `units`
-  - `RestoreResponse`: restore `id`, `outcome`, `coverage`, `end_time` and per-unit `units`
+  - `RestoreResponse`: restore `id`, `outcome`, `coverage`, `end_time` and per-unit `units` with the restored
+    versions
   - `CreateRestoreRequest`: `excluded_dogus`, `excluded_components`, `ignore_global_config`, `ignore_v2_dogus`
   - Enums `Outcome` (incl. partially succeeded), `Coverage` (backups and restores), `UnitType`, `UnitState`
 

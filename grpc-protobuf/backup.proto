@@ -229,14 +229,20 @@ message BackupUnit {
 message RestoreUnit {
   // type contains the type of the unit.
   UnitType type = 1;
-  // name contains the simple name of the dogu; only set for UNIT_TYPE_DOGU.
-  string name = 2;
+  // dogu_name contains the simple name of the dogu; only set for UNIT_TYPE_DOGU.
+  string dogu_name = 2;
   // state contains the final state of the unit restore.
   UnitState state = 3;
   // reason contains a machine-readable reason for the state.
   string reason = 4;
   // message contains a human-readable explanation of the state.
   string message = 5;
+  // dogu_version contains the restored version of the dogu; only set for UNIT_TYPE_DOGU.
+  string dogu_version = 6;
+  // v2_dogus contains the restored V2 dogus with their versions; only set for UNIT_TYPE_DOGU_V2.
+  repeated DoguVersion v2_dogus = 7; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
+  // components contains the restored components with their versions; only set for UNIT_TYPE_COMPONENTS.
+  repeated ComponentVersion components = 8;
 }
 
 
