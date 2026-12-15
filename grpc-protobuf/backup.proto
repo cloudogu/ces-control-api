@@ -62,17 +62,24 @@ message GetAllRestoresResponse {
   repeated RestoreResponse restores = 1;
 }
 
+// UnitSelection picks units of a backup; units not picked are left out.
+message UnitSelection {
+  // dogus contains the simple names of the picked V3 dogus, one dogu unit each.
+  repeated string dogus = 1; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
+  // components contains the names of the picked components of the components unit.
+  repeated string components = 2;
+  // global_config picks the global config unit.
+  bool global_config = 3;
+  // v2_dogus picks all V2 dogus as a whole.
+  bool v2_dogus = 4;
+}
+
 message CreateRestoreRequest {
   // id contains the id of the backup that should be restored
   string backup_id = 1;
-  // excluded_dogus contains the names of V3 dogus whose dogu units are not restored.
-  repeated string excluded_dogus = 2; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
-  // excluded_components contains the names of components that are not restored from the components unit.
-  repeated string excluded_components = 3;
-  // ignore_global_config skips restoring the global config unit.
-  bool ignore_global_config = 4;
-  // ignore_v2_dogus skips restoring the V2 dogus.
-  bool ignore_v2_dogus = 5;
+  // selection contains the units to restore: absent = the whole backup; present = only the picked units; must not
+  // be empty.
+  UnitSelection selection = 2;
 }
 
 message CreateRestoreResponse {

@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `BackupResponse`: `outcome`, `coverage`, `legacy`, `compatible`, `incompatibility_reasons` and per-unit `units`
   - `RestoreResponse`: restore `id`, `outcome`, `coverage`, `end_time` and per-unit `units` with the restored
     versions
-  - `CreateRestoreRequest`: `excluded_dogus`, `excluded_components`, `ignore_global_config`, `ignore_v2_dogus`
+  - `CreateRestoreRequest`: `selection` restores only the picked units, absent restores the whole backup
+  - `UnitSelection`: picks V3 dogus, components, the global config and the V2 dogus
   - Enums `Outcome` (incl. partially succeeded), `Coverage` (backups and restores), `UnitType`, `UnitState`
 
 ### Deprecated
