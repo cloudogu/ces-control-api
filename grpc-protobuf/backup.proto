@@ -109,8 +109,8 @@ message BackupResponse {
   string blueprint_id = 9;
   // outcome contains the result of the backup.
   Outcome outcome = 10;
-  // coverage indicates whether the backup covers the whole system; legacy backups are always full.
-  Coverage coverage = 11;
+  // backup_coverage indicates whether the backup covers the whole system; legacy backups are always full.
+  Coverage backup_coverage = 11;
   // legacy indicates a legacy backup: a succeeded backup without backup units.
   bool legacy = 12;
   // compatible indicates the backup passed the restore compatibility check (blueprint ID, installed dogu versions).
@@ -136,10 +136,12 @@ message RestoreResponse {
   Outcome outcome = 6;
   // units contains the unit restores of the restore.
   repeated RestoreUnit units = 7;
-  // coverage indicates whether the restore covers everything in the backup or excludes parts of it.
-  Coverage coverage = 8;
+  // restore_coverage indicates whether the restore covers everything in the backup or excludes parts of it.
+  Coverage restore_coverage = 8;
   // end_time contains the time when the restore process has ended; empty while it is in progress.
   string end_time = 9;
+  // backup_coverage indicates whether the restored backup covers the whole system; legacy backups are always full.
+  Coverage backup_coverage = 10;
 }
 
 // Outcome is the result of a backup or restore.
