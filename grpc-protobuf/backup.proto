@@ -78,7 +78,7 @@ message CreateRestoreRequest {
   // id contains the id of the backup that should be restored
   string backup_id = 1;
   // selection contains the units to restore: absent = the whole backup; present = only the picked units; must not
-  // be empty.
+  // be empty. Selected units need to be compatible.
   UnitSelection selection = 2;
 }
 
@@ -103,7 +103,7 @@ message BackupResponse {
   // current_version indicates if the backup was made on the current blueprint id
   bool current_version = 7;
   // restorable indicates if the backup can be restored as a whole into the current system: it is compatible and its
-  // outcome is succeeded. Deprecated: use the more specific fields compatible and outcome.
+  // outcome is succeeded. Deprecated: use the more specific fields compatibility and outcome.
   bool restorable = 8 [deprecated = true];
   // blueprint_id indicates the blueprint id of the backup the restore is based on
   string blueprint_id = 9;
@@ -113,8 +113,9 @@ message BackupResponse {
   Coverage backup_coverage = 11;
   // legacy indicates a legacy backup: a succeeded backup without backup units.
   bool legacy = 12;
-  // compatible indicates the backup passed the restore compatibility check (blueprint ID, installed dogu versions).
-  bool compatible = 13;
+  // compatibility indicates if units of the backup can be restored without changing the system; legacy backups are
+  // compatible or incompatible as a whole.
+  Compatibility compatibility = 13;
   // incompatibility_reasons contains one entry per finding of the restore compatibility check; empty if compatible.
   repeated string incompatibility_reasons = 14;
   // units contains the backup units of the backup; empty for legacy backups.
@@ -168,6 +169,18 @@ enum Coverage {
   COVERAGE_FULL = 1;
   // COVERAGE_PARTIAL means parts are excluded: of the system for a backup, of the backup for a restore.
   COVERAGE_PARTIAL = 2;
+}
+
+// Compatibility is the result of the restore compatibility check of a backup.
+enum Compatibility {
+  // COMPATIBILITY_UNSPECIFIED means the compatibility is not set.
+  COMPATIBILITY_UNSPECIFIED = 0;
+  // COMPATIBILITY_COMPATIBLE means every unit is compatible, so the whole backup can be restored.
+  COMPATIBILITY_COMPATIBLE = 1;
+  // COMPATIBILITY_PARTIALLY_COMPATIBLE means some units are compatible; only those can be restored.
+  COMPATIBILITY_PARTIALLY_COMPATIBLE = 2;
+  // COMPATIBILITY_INCOMPATIBLE means no unit is compatible, or a legacy backup is incompatible.
+  COMPATIBILITY_INCOMPATIBLE = 3;
 }
 
 // UnitType is the type of a backup unit.
@@ -230,6 +243,12 @@ message BackupUnit {
   repeated DoguVersion v2_dogus = 6; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
   // components contains the components with their versions at backup time; only set for UNIT_TYPE_COMPONENTS.
   repeated ComponentVersion components = 7;
+  // compatible indicates the unit can be restored without changing the system: every dogu or component of the unit is
+  // installed in its backup version; for the global config unit, FQDN and domain are unchanged.
+  bool compatible = 8;
+  // incompatibility_reasons contains one entry per finding of the restore compatibility check for this unit; empty if
+  // compatible.
+  repeated string incompatibility_reasons = 9;
 }
 
 // RestoreUnit describes the unit restore of one backup unit.
