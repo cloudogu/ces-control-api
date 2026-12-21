@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.11.0] - 2026-12-21
+### Added
+- [#37] Backup API describes unit-based backups and restores
+  - `BackupResponse`: `outcome`, `backup_coverage`, `legacy`, `compatibility`, `incompatibility_reasons` and per-unit
+    `units`
+  - `RestoreResponse`: restore `id`, `outcome`, `restore_coverage`, `backup_coverage`, `end_time` and per-unit
+    `units` with the restored versions
+  - `CreateRestoreRequest`: `selection` restores only the picked units, absent restores the whole backup
+  - `UnitSelection`: picks V3 dogus, components, the global config and the V2 dogus
+  - Enums `Outcome`, `Compatibility`, `Coverage`, `UnitType`, `UnitState`
+
+### Deprecated
+- [#37] `BackupResponse.restorable`: use `compatibility` and `outcome`; now true only for compatible backups with outcome succeeded, so partially succeeded or partially compatible backups
+  are not `restorable == true`
+- [#37] `RestoreResponse.success`: use `outcome`
+
 ## [v1.10.0] - 2026-09-17
 ### Added
 - [#35] added Category to Dogu response objects

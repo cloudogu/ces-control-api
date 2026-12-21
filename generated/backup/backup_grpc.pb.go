@@ -22,7 +22,7 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BackupManagementClient interface {
-	// LastSuccessful retrieves information about the last successfully created backup.
+	// LastSuccessful retrieves the newest backup with outcome succeeded and coverage full.
 	LastSuccessful(ctx context.Context, in *LastSuccessfulBackupRequest, opts ...grpc.CallOption) (*BackupResponse, error)
 	// ResticCredValid retrieves information about the validity of the restic credentials from etcd
 	ResticCredValid(ctx context.Context, in *ResticCredentialValidRequest, opts ...grpc.CallOption) (*ResticCredentialResponse, error)
@@ -168,7 +168,7 @@ func (c *backupManagementClient) DeleteBackup(ctx context.Context, in *DeleteBac
 // All implementations must embed UnimplementedBackupManagementServer
 // for forward compatibility
 type BackupManagementServer interface {
-	// LastSuccessful retrieves information about the last successfully created backup.
+	// LastSuccessful retrieves the newest backup with outcome succeeded and coverage full.
 	LastSuccessful(context.Context, *LastSuccessfulBackupRequest) (*BackupResponse, error)
 	// ResticCredValid retrieves information about the validity of the restic credentials from etcd
 	ResticCredValid(context.Context, *ResticCredentialValidRequest) (*ResticCredentialResponse, error)
