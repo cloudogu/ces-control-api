@@ -4,7 +4,7 @@ option go_package = "github.com/cloudogu/ces-control-api/generated/backup";
 
 // The Backup service provides endpoints to retrieve information about backups.
 service BackupManagement {
-  // LastSuccessful retrieves information about the last successfully created backup.
+  // LastSuccessful retrieves the newest backup with outcome succeeded and coverage full.
   rpc LastSuccessful(LastSuccessfulBackupRequest) returns (BackupResponse);
   // ResticCredValid retrieves information about the validity of the restic credentials from etcd
   rpc ResticCredValid(ResticCredentialValidRequest) returns (ResticCredentialResponse);
@@ -62,9 +62,24 @@ message GetAllRestoresResponse {
   repeated RestoreResponse restores = 1;
 }
 
+// UnitSelection picks units of a backup; units not picked are left out.
+message UnitSelection {
+  // dogus contains the simple names of the picked V3 dogus, one dogu unit each.
+  repeated string dogus = 1; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
+  // components contains the names of the picked components of the components unit.
+  repeated string components = 2;
+  // global_config picks the global config unit.
+  bool global_config = 3;
+  // v2_dogus picks all V2 dogus as a whole.
+  bool v2_dogus = 4;
+}
+
 message CreateRestoreRequest {
   // id contains the id of the backup that should be restored
   string backup_id = 1;
+  // selection contains the units to restore: absent = the whole backup; present = only the picked units; must not
+  // be empty. Selected units need to be compatible.
+  UnitSelection selection = 2;
 }
 
 message CreateRestoreResponse {
@@ -87,10 +102,24 @@ message BackupResponse {
   string error_message = 6 [deprecated = true];
   // current_version indicates if the backup was made on the current blueprint id
   bool current_version = 7;
-  // restorable indicates if the backup can be restored into the current system.
-  bool restorable = 8;
+  // restorable indicates if the backup can be restored as a whole into the current system: it is compatible and its
+  // outcome is succeeded. Deprecated: use the more specific fields compatibility and outcome.
+  bool restorable = 8 [deprecated = true];
   // blueprint_id indicates the blueprint id of the backup the restore is based on
   string blueprint_id = 9;
+  // outcome contains the result of the backup.
+  Outcome outcome = 10;
+  // backup_coverage indicates whether the backup covers the whole system; legacy backups are always full.
+  Coverage backup_coverage = 11;
+  // legacy indicates a legacy backup: a succeeded backup without backup units.
+  bool legacy = 12;
+  // compatibility indicates if units of the backup can be restored without changing the system; legacy backups are
+  // compatible or incompatible as a whole.
+  Compatibility compatibility = 13;
+  // incompatibility_reasons contains one entry per finding of the restore compatibility check; empty if compatible.
+  repeated string incompatibility_reasons = 14;
+  // units contains the backup units of the backup; empty for legacy backups.
+  repeated BackupUnit units = 15;
 }
 
 message RestoreResponse {
@@ -98,10 +127,146 @@ message RestoreResponse {
   string backup_id = 1;
   // start_time contains the time when the restore was started.
   string start_time = 2;
-  // success indicates if the restore was successful.
-  bool success = 3;
+  // success indicates if the restore was successful; use outcome.
+  bool success = 3 [deprecated = true];
   // blueprint_id indicates the blueprint id of the backup the restore is based on
   string blueprint_id = 4;
+  // id contains the id of the restore.
+  string id = 5;
+  // outcome contains the result of the restore.
+  Outcome outcome = 6;
+  // units contains the unit restores of the restore.
+  repeated RestoreUnit units = 7;
+  // restore_coverage indicates whether the restore covers everything in the backup or excludes parts of it.
+  Coverage restore_coverage = 8;
+  // end_time contains the time when the restore process has ended; empty while it is in progress.
+  string end_time = 9;
+  // backup_coverage indicates whether the restored backup covers the whole system; legacy backups are always full.
+  Coverage backup_coverage = 10;
+}
+
+// Outcome is the result of a backup or restore.
+enum Outcome {
+  // OUTCOME_UNSPECIFIED means the outcome is not set.
+  OUTCOME_UNSPECIFIED = 0;
+  // OUTCOME_IN_PROGRESS means the backup or restore has not finished yet.
+  OUTCOME_IN_PROGRESS = 1;
+  // OUTCOME_SUCCEEDED means every unit succeeded, or a legacy backup succeeded.
+  OUTCOME_SUCCEEDED = 2;
+  // OUTCOME_PARTIALLY_SUCCEEDED means some units succeeded and others did not.
+  OUTCOME_PARTIALLY_SUCCEEDED = 3;
+  // OUTCOME_FAILED means no unit succeeded, including a backup or restore that failed before it had any units.
+  OUTCOME_FAILED = 4;
+  // OUTCOME_CANCELED means the backup was canceled. Backups only.
+  OUTCOME_CANCELED = 5;
+}
+
+// Coverage indicates whether a backup covers the whole system, or a restore everything in its backup.
+enum Coverage {
+  // COVERAGE_UNSPECIFIED means the coverage is not set.
+  COVERAGE_UNSPECIFIED = 0;
+  // COVERAGE_FULL means nothing is excluded: a backup covers the whole system, a restore everything in its backup.
+  COVERAGE_FULL = 1;
+  // COVERAGE_PARTIAL means parts are excluded: of the system for a backup, of the backup for a restore.
+  COVERAGE_PARTIAL = 2;
+}
+
+// Compatibility is the result of the restore compatibility check of a backup.
+enum Compatibility {
+  // COMPATIBILITY_UNSPECIFIED means the compatibility is not set.
+  COMPATIBILITY_UNSPECIFIED = 0;
+  // COMPATIBILITY_COMPATIBLE means every unit is compatible, so the whole backup can be restored.
+  COMPATIBILITY_COMPATIBLE = 1;
+  // COMPATIBILITY_PARTIALLY_COMPATIBLE means some units are compatible; only those can be restored.
+  COMPATIBILITY_PARTIALLY_COMPATIBLE = 2;
+  // COMPATIBILITY_INCOMPATIBLE means no unit is compatible, or a legacy backup is incompatible.
+  COMPATIBILITY_INCOMPATIBLE = 3;
+}
+
+// UnitType is the type of a backup unit.
+enum UnitType {
+  // UNIT_TYPE_UNSPECIFIED means the type is not set.
+  UNIT_TYPE_UNSPECIFIED = 0;
+  // UNIT_TYPE_GLOBAL_CONFIG is the global config unit.
+  UNIT_TYPE_GLOBAL_CONFIG = 1;
+  // UNIT_TYPE_DOGU is the unit of a single V3 dogu.
+  UNIT_TYPE_DOGU = 2;
+  // UNIT_TYPE_DOGU_V2 is the V2 blob: the single unit holding all V2 dogus.
+  UNIT_TYPE_DOGU_V2 = 3;
+  // UNIT_TYPE_COMPONENTS is the components unit: the resources of components marked for backup.
+  UNIT_TYPE_COMPONENTS = 4;
+}
+
+// UnitState is the final state of a backup unit or unit restore.
+enum UnitState {
+  // UNIT_STATE_UNSPECIFIED means the unit is not finished.
+  UNIT_STATE_UNSPECIFIED = 0;
+  // UNIT_STATE_SUCCEEDED means the unit succeeded.
+  UNIT_STATE_SUCCEEDED = 1;
+  // UNIT_STATE_FAILED means the unit failed.
+  UNIT_STATE_FAILED = 2;
+  // UNIT_STATE_MISSING means the expected unit does not exist, e.g. because it was never started.
+  UNIT_STATE_MISSING = 3;
+  // UNIT_STATE_INCONSISTENT means the unit succeeded only after the timeout, so its data may be inconsistent.
+  UNIT_STATE_INCONSISTENT = 4;
+}
+
+// DoguVersion identifies a dogu in a specific version.
+message DoguVersion {
+  // name contains the simple name of the dogu, without namespace.
+  string name = 1;
+  // version contains the version of the dogu.
+  string version = 2;
+}
+
+// ComponentVersion identifies a component in a specific version.
+message ComponentVersion {
+  // name contains the name of the component.
+  string name = 1;
+  // version contains the version of the component.
+  string version = 2;
+}
+
+// BackupUnit describes one backup unit of a backup.
+message BackupUnit {
+  // type contains the type of the unit.
+  UnitType type = 1;
+  // dogu contains the dogu with its version at backup time; only set for UNIT_TYPE_DOGU.
+  DoguVersion dogu = 2;
+  // state contains the final state of the unit.
+  UnitState state = 3;
+  // reason contains a machine-readable reason for the state.
+  string reason = 4;
+  // message contains a human-readable explanation of the state.
+  string message = 5;
+  // v2_dogus contains the V2 dogus with their versions at backup time; only set for UNIT_TYPE_DOGU_V2.
+  repeated DoguVersion v2_dogus = 6; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
+  // components contains the components with their versions at backup time; only set for UNIT_TYPE_COMPONENTS.
+  repeated ComponentVersion components = 7;
+  // compatible indicates the unit can be restored without changing the system: every dogu or component of the unit is
+  // installed in its backup version; for the global config unit, FQDN and domain are unchanged.
+  bool compatible = 8;
+  // incompatibility_reasons contains one entry per finding of the restore compatibility check for this unit; empty if
+  // compatible.
+  repeated string incompatibility_reasons = 9;
+}
+
+// RestoreUnit describes the unit restore of one backup unit.
+message RestoreUnit {
+  // type contains the type of the unit.
+  UnitType type = 1;
+  // dogu contains the dogu with its restored version; only set for UNIT_TYPE_DOGU.
+  DoguVersion dogu = 2;
+  // state contains the final state of the unit restore.
+  UnitState state = 3;
+  // reason contains a machine-readable reason for the state.
+  string reason = 4;
+  // message contains a human-readable explanation of the state.
+  string message = 5;
+  // v2_dogus contains the restored V2 dogus with their versions; only set for UNIT_TYPE_DOGU_V2.
+  repeated DoguVersion v2_dogus = 6; // protolint:disable:this REPEATED_FIELD_NAMES_PLURALIZED
+  // components contains the restored components with their versions; only set for UNIT_TYPE_COMPONENTS.
+  repeated ComponentVersion components = 7;
 }
 
 
