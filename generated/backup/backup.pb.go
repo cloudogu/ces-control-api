@@ -832,8 +832,8 @@ type CreateRestoreRequest struct {
 
 	// id contains the id of the backup that should be restored
 	BackupId string `protobuf:"bytes,1,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
-	// selection contains the units to restore: absent = the whole backup, which must be COMPATIBILITY_COMPATIBLE;
-	// present = only the picked units, which must be compatible; must not be empty.
+	// selection contains the units to restore: absent = the whole backup; present = only the picked units; must not
+	// be empty. Selected units need to be compatible.
 	Selection *UnitSelection `protobuf:"bytes,2,opt,name=selection,proto3" json:"selection,omitempty"`
 }
 
@@ -945,9 +945,8 @@ type BackupResponse struct {
 	ErrorMessage string `protobuf:"bytes,6,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
 	// current_version indicates if the backup was made on the current blueprint id
 	CurrentVersion bool `protobuf:"varint,7,opt,name=current_version,json=currentVersion,proto3" json:"current_version,omitempty"`
-	// restorable indicates if the backup can be restored as a whole into the current system: its compatibility is
-	// COMPATIBILITY_COMPATIBLE and its outcome is succeeded. Deprecated: use the more specific fields compatibility and
-	// outcome.
+	// restorable indicates if the backup can be restored as a whole into the current system: it is compatible and its
+	// outcome is succeeded. Deprecated: use the more specific fields compatibility and outcome.
 	//
 	// Deprecated: Do not use.
 	Restorable bool `protobuf:"varint,8,opt,name=restorable,proto3" json:"restorable,omitempty"`
@@ -959,7 +958,7 @@ type BackupResponse struct {
 	BackupCoverage Coverage `protobuf:"varint,11,opt,name=backup_coverage,json=backupCoverage,proto3,enum=backup.Coverage" json:"backup_coverage,omitempty"`
 	// legacy indicates a legacy backup: a succeeded backup without backup units.
 	Legacy bool `protobuf:"varint,12,opt,name=legacy,proto3" json:"legacy,omitempty"`
-	// compatibility indicates which units of the backup can be restored without changing the system; legacy backups are
+	// compatibility indicates if units of the backup can be restored without changing the system; legacy backups are
 	// compatible or incompatible as a whole.
 	Compatibility Compatibility `protobuf:"varint,13,opt,name=compatibility,proto3,enum=backup.Compatibility" json:"compatibility,omitempty"`
 	// incompatibility_reasons contains one entry per finding of the restore compatibility check; empty if compatible.
